@@ -52,7 +52,7 @@
                          <div class="form-group form-material col-md-6">
                             <label class="col-sm-3 control-label">Model Group</label>
                             <div class="col-sm-9">
-                               <input type="text" class="form-control" id="ModelGroup" maxlength="30" disabled/>
+                               <input type="text" class="form-control" id="ModelGroup" maxlength="40"/>
                             </div>
                          </div>
                       </div>
@@ -174,7 +174,10 @@
 
              o.dom.inputs.$inpuSuffixId.val('');
              o.dom.inputs.$inpuSuffixCode.val('');
-             o.dom.inputs.$inputModelGroup.val('');
+
+             var cbModelGroup = o.dom.inputs.$inputModelGroup.data("kendoComboBox");
+             cbModelGroup.value('');
+             cbModelGroup.enable(true);
 
              var cbUnique = o.dom.inputs.$inputUniqueCode.data("kendoComboBox");
              cbUnique.value('');
@@ -206,7 +209,12 @@
              var files = upload.getFiles();
 
              if(files.length === 0){
-                swal.fire({ title: 'Warning', text: 'Please select an Excel file first', icon: 'warning'});
+                swal.fire({
+                   title: 'Warning',
+                   text: 'Please select an Excel file first',
+                   icon: 'warning'
+                });
+
                 return;
              }
 
@@ -242,7 +250,15 @@
                       success: function (response) {
                          if (response === 'success') {
                             o.dom.$uploadModal.modal('hide');
-                            swal.fire({ title: 'Success', text: 'Data uploaded successfully!', icon: 'success', timer: 2000, showConfirmButton: false });
+
+                            swal.fire({
+                               title: 'Success',
+                               text: 'Data uploaded successfully!',
+                               icon: 'success',
+                               timer: 2000,
+                               showConfirmButton: false
+                            });
+
                             o.dom.$grid.data('kendoGrid').dataSource.read();
 
                             upload.clearAllFiles();
@@ -303,7 +319,13 @@
                          swal.fire('Error', data, 'error');
                          return;
                       }
-                      swal.fire({ title: 'Success', text: 'Data permanently deleted', icon: 'success', timer: 2000, showConfirmButton: false });
+                      swal.fire({
+                         title: 'Success',
+                         text: 'Data permanently deleted',
+                         icon: 'success',
+                         timer: 2000,
+                         showConfirmButton: false
+                      });
                    }).fail(function (jqXHR, textStatus, errorThrown) {
                       swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
                    }).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
@@ -324,6 +346,11 @@
              o.dom.inputs.$inpuSuffixId.val(di.SuffixId);
              o.dom.inputs.$inpuSuffixCode.val(di.SuffixCode);
              o.dom.inputs.$inputModelGroup.val(di.ModelGroup);
+
+             var cbModelGroup = o.dom.inputs.$inputModelGroup.data("kendoComboBox");
+             if (cbModelGroup) {
+                cbModelGroup.value(di.ModelGroup);
+             }
 
              var cbUnique = o.dom.inputs.$inputUniqueCode.data("kendoComboBox");
              if (cbUnique) {
@@ -354,7 +381,7 @@
              var uniqueCode = o.dom.inputs.$inputUniqueCode.data("kendoComboBox").value();
              var lineOrderCode = o.dom.inputs.$inputLineOrder.data("kendoComboBox").value();
              var orderFrom = o.dom.inputs.$inputOrderFrom.data("kendoComboBox").value();
-             var modelGroup = o.dom.inputs.$inputModelGroup.val();
+             var modelGroup = o.dom.inputs.$inputModelGroup.data("kendoComboBox").value();
              var isActive = o.dom.inputs.$inputIsActive.prop('checked');
 
              if(suffixCode != '' && uniqueCode != '' && lineOrderCode != ''){
@@ -387,7 +414,13 @@
                             return;
                          }
                          o.dom.$editor.modal('hide');
-                         swal.fire({ title: 'Success', text: 'Data saved successfully', icon: 'success', timer: 2000, showConfirmButton: false });
+                         swal.fire({
+                            title: 'Success',
+                            text: 'Data saved successfully',
+                            icon: 'success',
+                            timer: 2000,
+                            showConfirmButton: false
+                         });
                       }).fail(function (jqXHR, textStatus, errorThrown) {
                          swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
                       }).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
@@ -396,7 +429,11 @@
                    }
                 });
              } else {
-                swal.fire({ title: 'Warning', text: 'Please fill Suffix Code, Unique Code, and Line Order Code', icon: 'warning'});
+                swal.fire({
+                   title: 'Warning',
+                   text: 'Please fill Suffix Code, Unique Code, and Line Order Code',
+                   icon: 'warning'
+                });
              }
           },
        },
@@ -673,18 +710,9 @@
                 }
              },
              change: function(){
-                var dataItem = this.dataItem();
-
                 if (this.value() && this.selectedIndex == -1) {
                    this.text("");
                    this.value(null);
-                   AppD.dom.inputs.$inputModelGroup.val("");
-                }
-                else if (dataItem) {
-                   AppD.dom.inputs.$inputModelGroup.val(dataItem.Model);
-                }
-                else {
-                   AppD.dom.inputs.$inputModelGroup.val("");
                 }
              }
           }).data("kendoComboBox");
@@ -702,6 +730,44 @@
                          url: "@myurl" + 'DropDown/INQ',
                          dataType: 'text',
                          data: JSON.stringify({ Ftype: "OrderFrom", Plant: "" })
+                      }).done(function (data, textStatus, jqXHR) {
+                         try {
+                            var result = JSON.parse(data);
+                         }
+                         catch (e) {
+                            swal.fire('Error', 'Error loading grid', 'error');
+                            options.success({ data: [] });
+                            return;
+                         }
+                         options.success(result);
+                      }).fail(function (jqXHR, textStatus, errorThrown) {
+                         swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+                         options.success({ data: [] });
+                      });
+                   }
+                }
+             },
+             change: function(){
+                if (this.value() && this.selectedIndex == -1) {
+                   this.text("");
+                   this.value(null);
+                }
+             }
+          }).data("kendoComboBox");
+
+          $("#ModelGroup").width("100%").kendoComboBox({
+             dataValueField: "IdValue",
+             dataTextField: "ViewValue",
+             filter: "contains",
+             dataSource: {
+                transport: {
+                   read: function (options) {
+                      $.ajax({
+                         method: 'post',
+                         headers: { 'Content-Type': 'application/json' },
+                         url: "@myurl" + 'DropDown/INQ',
+                         dataType: 'text',
+                         data: JSON.stringify({ Ftype: "ModelGroup", Plant: "" })
                       }).done(function (data, textStatus, jqXHR) {
                          try {
                             var result = JSON.parse(data);
