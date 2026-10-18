@@ -47,7 +47,7 @@
 				if(o.data.Prod_Date != '' && o.data.Prod_Date != null) {
 					swal.fire({
 						title: 'Sync to EDN?',
-						html: 'Periode: ' + kendo.toString(o.data.Prod_Date, 'yyyyMMdd') + '<br>Supplier: ' + o.data.Supplier_Code,
+						html: 'Periode: ' + kendo.toString(o.data.Prod_Date, 'yyyyMMdd') + '<br>Supplier: ' + o.data.Supplier_Code + '<br>DN No: ' + o.data.DN_No,
 						icon: 'warning',
 						showCancelButton: true,
 						confirmButtonText: 'Yes'
@@ -61,6 +61,7 @@
 								data: JSON.stringify({
 									Periode: kendo.toString(o.data.Prod_Date, 'yyyyMMdd'),
 									Supplier_Code: o.data.Supplier_Code,
+									DN_No: o.data.DN_No,
 									UserLogin: "@Context.Session.GetString("PIC_ID")"
 								})
 							}).done(function (data, textStatus, jqXHR) {
@@ -489,8 +490,9 @@
 			});
 
 			o.dom.DN_No.on("keydown", function(e) {
+				o.data.DN_No = $(this).val();
+
 				if (e.which === 13) {
-					o.data.DN_No = $(this).val();
 					o.dom.$grid.data('kendoGrid').dataSource.read();
 				}
 			});

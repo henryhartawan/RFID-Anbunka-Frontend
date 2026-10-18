@@ -131,6 +131,12 @@ namespace RFIDP2P3_Web.Controllers
             return View();
         }
 
+        [SessionAuthorize("read_SOTN")]
+        public IActionResult SOTN()
+        {
+            return View();
+        }
+
         [SessionAuthorize("read_ReportPackingInstruction")]
         public IActionResult ReportPackingInstruction()
         {

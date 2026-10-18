@@ -1,0 +1,753 @@
+﻿@{
+	ViewData["Title"] = "SO TN";
+	string myurl = new ConfigurationBuilder().AddJsonFile("appsettings.json").Build().GetSection("Path:URL").Value;
+}
+
+<style>
+	.k-dropdown-wrap .k-input, .k-numeric-wrap .k-input, .k-picker-wrap .k-input {
+		height: 30px;
+	}
+
+	.k-multiselect-wrap {
+		height: 250px;
+		overflow-y: auto;
+	}
+</style>
+
+<div class="page-main">
+	<div class="page-content padding-10">
+		<div id="grid" style="margin-top:5px; margin-bottom:5px;"></div>
+	</div>
+</div>
+
+<div class="modal fade modal-primary" id="editor" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
+	<div class="" role="document">
+		<div class="modal-content">
+			<div class="modal-header">
+				<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+					<span aria-hidden="true">&times;</span>
+				</button>
+				<h4 class="modal-title" id="myModalLabel">SO TN</h4>
+			</div>
+			<div class="modal-body margin-bottom-0 padding-bottom-0">
+				<div class="panel">
+					<div class="panel-body">
+						<form class="form-horizontal">
+							<div class="form-group form-material col-md-6">
+								<label class="col-sm-4 control-label">Line</label>
+								<div class="col-sm-8">
+									<input type="text" class="" id="LineOrderCode" style="width:100%;" />
+								</div>
+							</div>
+							<div class="form-group form-material col-md-6">
+								<label class="col-sm-4 control-label">Supplier</label>
+								<div class="col-sm-8">
+									<input type="text" class="" id="Supplier" style="width:100%;" />
+								</div>
+							</div>
+							<div class="form-group form-material col-md-6">
+								<label class="col-sm-4 control-label">Delivery Date</label>
+								<div class="col-sm-8">
+									<input type="text" class="" id="DeliveryDate" style="width:100%;" />
+								</div>
+							</div>
+							<div class="form-group form-material col-md-6">
+								<label class="col-sm-4 control-label">Route</label>
+								<div class="col-sm-8">
+									<input type="text" class="" id="RouteCode" style="width:100%;" disabled />
+								</div>
+							</div>
+							<div class="form-group form-material col-md-6">
+								<label class="col-sm-4 control-label">Cycle Issue LP</label>
+								<div class="col-sm-8">
+									<input type="text" class="" id="CycleIssueLP" style="width:100%;" />
+								</div>
+							</div>
+							<div class="form-group form-material col-md-6">
+								<label class="col-sm-4 control-label">Remarks</label>
+								<div class="col-sm-8">
+									<input type="text" class="form-control" id="Remarks" />
+								</div>
+							</div>
+							<div class="form-group form-material col-md-6">
+								<label class="col-sm-4 control-label">DN No</label>
+								<div class="col-sm-8">
+									<input type="text" class="" id="DN_No" style="width:100%;" />
+								</div>
+							</div>
+						</form>
+					</div>
+				</div>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+				<button type="button" class="btn btn-primary" id="btnSave">Submit</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	var AppD = {
+		attachEvents: function () {
+			var o = this;
+			o.dom.$btnSave.on('click', o.eventHandlers.onClickBtnSave.bind(o));
+
+			o.dom.$grid.on('click', '#btnCreate', o.eventHandlers.onClickBtnCreate.bind(o));
+			o.dom.$grid.on('click', '#btnExcel', o.eventHandlers.onClickBtnExcel.bind(o));
+		},
+		cacheDom: function () {
+			var o = this;
+			o.dom.$editor = $("#editor");
+			o.dom.$grid = $("#grid");
+			o.dom.$btnSave = $("#btnSave");
+		},
+		data: {
+			Line: '',
+			Supplier: '',
+			Route: '',
+			CycleIssueLP: '',
+			DeliveryDate: '',
+			Periode: new Date(),
+		},
+		dom: {},
+		eventHandlers: {
+			onClickBtnCreate: function () {
+				var o = this;
+				$("#LineOrderCode").data('kendoComboBox').value('');
+				$("#Supplier").data('kendoComboBox').value('');
+				$("#RouteCode").data('kendoComboBox').value('');
+				$("#RouteCode").data('kendoComboBox').enable(false);
+				$("#CycleIssueLP").data('kendoComboBox').value('');
+				$("#CycleIssueLP").data('kendoComboBox').enable(false);
+				$("#DeliveryDate").data('kendoDatePicker').value('');
+				$("#DN_No").data('kendoMultiSelect').value('');
+				$("#DN_No").data('kendoMultiSelect').enable(false);
+				$("#Remarks").val('');
+
+				o.data.Line = '';
+				o.data.Supplier = '';
+				o.data.Route = '';
+				o.data.CycleIssueLP = '';
+				o.data.DeliveryDate = '';
+				o.data.DN_No = '';
+
+				o.dom.$editor.modal('show');
+			},
+			onClickBtnExcel: function () {
+				var o = this;
+				o.dom.$grid.data('kendoGrid').saveAsExcel();
+			},
+			onClickBtnSave: function(e){
+				var o = this;
+				var data = o.fn.getData.call(o);
+				console.log(data);
+
+				if (data.Line != '' && data.Supplier != '' && data.DeliveryDate != '' &&
+					data.Route != '' && data.Cycle != '' && data.DN_No != '' && data.Remarks != '')
+				{
+					swal.fire({
+						title: "Save?",
+						icon: 'warning',
+						showCancelButton: true,
+						confirmButtonText: 'Yes'
+					}).then((result) => {
+						if (result.isConfirmed) {
+							$.ajax({
+								method: 'POST',
+								headers: { 'Content-Type': 'application/json' },
+								url: "@myurl" + 'SOTN/INS',
+								dataType: 'text',
+								data: JSON.stringify(data)
+							}).done(function (data, textStatus, jqXHR) {
+								o.dom.$editor.modal('hide');
+								swal.fire({ title: 'Success', text: 'Data saved', icon: 'success', timer: 2000, showConfirmButton: false });
+							}).fail(function (jqXHR, textStatus, errorThrown) {
+								swal.fire('Error', errorThrown + (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+							}).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
+								o.dom.$grid.data('kendoGrid').dataSource.read();
+							});
+						}
+					});
+				} else {
+					swal.fire({ title: 'Warning', text: 'Please fill all fields', icon: 'warning' });
+				}
+			}
+		},
+		fn: {
+			getData: function () {
+				var o = this;
+				var data = {};
+
+				data.Line = o.data.Line;
+				data.Supplier = o.data.Supplier;
+				data.DeliveryDate = o.data.DeliveryDate;
+				data.Route = o.data.Route;
+				data.CycleIssueLP = o.data.CycleIssueLP;
+				data.Remarks = $("#Remarks").val();
+				data.UserLogin = "@Context.Session.GetString("PIC_ID")";
+				data.DN_No = $("#DN_No").data("kendoMultiSelect").value().join(';');
+
+				return data;
+			}
+		},
+		init: function () {
+			var o = this;
+			o.cacheDom();
+			o.attachEvents();
+			o.initElements();
+		},
+		initElements: function () {
+			var o = this;
+
+			o.dom.$grid.kendoGrid({
+				excel: {
+					fileName: "SO TN.xlsx",
+					allPages: true,
+					filterable: true
+				},
+				dataSource: {
+					transport: {
+						read: function (options) {
+							$.ajax({
+								method: 'post',
+								headers: { 'Content-Type': 'application/json' },
+								url: "@myurl"+'SOTN/INQ',
+								dataType: 'text',
+								data: JSON.stringify({
+									Periode: kendo.toString(o.data.Periode, 'yyyyMMdd'),
+								})
+							}).done(function (data, textStatus, jqXHR) {
+								try {
+									var result = JSON.parse(data);
+								}
+								catch (e) {
+									swal.fire('Error', 'Error loading grid', 'error');
+									console.log(data);
+									options.success({ data: [] });
+									return;
+								}
+								options.success(result);
+							}).fail(function (jqXHR, textStatus, errorThrown) {
+								swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+								console.log(jqXHR);
+								options.success({ data: [] });
+							});
+						}
+					},
+					schema: {
+						model: {
+							fields: {
+								Periode_ID: { type: "string" },
+								PO_No: { type: "string" },
+								TN_No: { type: "string" },
+								RouteCode: { type: "string" },
+								PlantCode: { type: "string" },
+								SupplierCode: { type: "string" },
+								SupplierName: { type: "string" },
+								RouteName: { type: "string" },
+								Shift_Info: { type: "string" },
+								Qty: { type: "number" },
+								Create_Date: { type: "date" },
+								Create_By: { type: "string" },
+								Delivery_Date_Final: { type: "date" },
+								TimeArrival: { type: "string" },
+								CycleArrival: { type: "string" }
+							}
+						}
+					},
+					pageSize: 20
+				},
+				scrollable: true,
+				sortable: true,
+				resizable: true,
+				reorderable: true,
+				filterable: {
+					extra: false,
+					operators: {
+						string: {
+							contains: "Contains",
+							eq: "Equal to",
+							neq: "Not equal to"
+						}
+					}
+				},
+				pageable: {
+					refresh: true,
+					input: true,
+					numeric: true,
+					pageSizes: true,
+					buttonCount: 5
+				},
+				columns: [
+				{
+					field: "Periode_ID",
+					title: "Periode",
+					width: 100,
+				},
+				{
+					field: "PO_No",
+					title: "PO No",
+					width: 100
+				},
+				{
+					field: "TN_No",
+					title: "TN No",
+					width: 150
+				},
+				{
+					field: "RouteCode",
+					title: "Route Code",
+					width: 100
+				},
+				{
+					field: "PlantCode",
+					title: "Plant",
+					width: 70
+				},
+				{
+					title: "Supplier",
+					columns: [
+					{
+						field: "SupplierCode",
+						title: "Code",
+						width: 100
+					},
+					{
+						field: "SupplierName",
+						title: "Name",
+						width: 200,
+						template: "<div class='customClass'> #= (SupplierName == null) ? ' ' : kendo.toString(SupplierName, '') # </div>",
+					}]
+				},
+				{
+					field: "RouteName",
+					title: "Route Name",
+					width: 200,
+					template: "<div class='customClass'> #= (RouteName == null) ? ' ' : kendo.toString(RouteName, '') # </div>",
+				},
+				{
+					field: "Shift_Info",
+					title: "Shift",
+					width: 70
+				},
+				{
+					title: "Delivery",
+					columns:[
+						{
+							field: "Delivery_Date_Final",
+							title: "Date",
+							width: 90,
+							template: "<div class='customClass'> #= (Delivery_Date_Final == null) ? ' ' : kendo.toString(Delivery_Date_Final, 'dd/MM/yyyy') # </div>",
+						},
+						{
+							field: "TimeArrival",
+							title: "Time",
+							width: 70
+						},
+						{
+							field: "CycleArrival",
+							title: "Cycle",
+							width: 70
+						}
+					]
+				},
+				{
+					field: "Qty",
+					title: "Qty",
+					width: 60
+				},
+				{
+					field: "Create_Date",
+					title: "Create Date",
+					width: 100,
+					template: "<div class='customClass'> #= (Create_Date == null) ? ' ' : kendo.toString(Create_Date, 'dd/MM/yyyy HH:mm:ss') # </div>",
+				},
+				{
+					field: "Create_By",
+					title: "Create By",
+					width: 100
+				}],
+				toolbar: $("#template_toolbar").html(),
+				dataBound: function(e) {
+					o.initAfter();
+				}
+			});
+
+			$("#LineOrderCode").kendoComboBox({
+				dataValueField: "IdValue",
+				dataTextField: "ViewValue",
+				filter: "contains",
+				dataSource: {
+					transport: {
+						read: function (options) {
+							$.ajax({
+								method: 'post',
+								headers: { 'Content-Type': 'application/json' },
+								url: "@myurl" + 'DropDown/INQ',
+								dataType: 'text',
+								data: JSON.stringify({ Ftype: "LineOrder", Plant: "" })
+							}).done(function (data, textStatus, jqXHR) {
+								try {
+									var result = JSON.parse(data);
+								}
+								catch (e) {
+									swal.fire('Error', 'Error loading grid', 'error');
+									options.success({ data: [] });
+									return;
+								}
+								options.success(result);
+							}).fail(function (jqXHR, textStatus, errorThrown) {
+								swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+								options.success({ data: [] });
+							});
+						}
+					}
+				},
+				change: function(){
+					o.data.Line = this.value();
+
+					if (this.value() && this.selectedIndex == -1) {
+						this.text("");
+						this.value(null);
+					}
+
+					$("#RouteCode").data('kendoComboBox').value('');
+					$("#RouteCode").data('kendoComboBox').dataSource.read();
+					if(o.data.Line != '' && o.data.Supplier != '') {
+						$("#RouteCode").data('kendoComboBox').enable(true);
+					} else {
+						$("#RouteCode").data('kendoComboBox').enable(false);
+					}
+
+					$("#CycleIssueLP").data('kendoComboBox').value('');
+					$("#CycleIssueLP").data('kendoComboBox').dataSource.read();
+					if(o.data.Line != '' && o.data.Route != '') {
+						$("#CycleIssueLP").data('kendoComboBox').enable(true);
+					} else {
+						$("#CycleIssueLP").data('kendoComboBox').enable(false);
+					}
+
+					$("#DN_No").data('kendoMultiSelect').value('');
+					$("#DN_No").data('kendoMultiSelect').dataSource.read();
+					if(o.data.Line != '' && o.data.Route != '' && o.data.DeliveryDate != '' && o.data.DeliveryDate != null && o.data.CycleIssueLP != '') {
+						$("#DN_No").data('kendoMultiSelect').enable(true);
+					} else {
+						$("#DN_No").data('kendoMultiSelect').enable(false);
+					}
+				}
+			}).data("kendoComboBox");
+
+			$("#Supplier").kendoComboBox({
+				dataValueField: "IdValue",
+				dataTextField: "ViewValue",
+				filter: "contains",
+				dataSource: {
+					transport: {
+						read: function (options) {
+							$.ajax({
+								method: 'post',
+								headers: { 'Content-Type': 'application/json' },
+								url: "@myurl" + 'DropDown/INQ',
+								dataType: 'text',
+								data: JSON.stringify({ Ftype: "Supplier", Plant: "" })
+							}).done(function (data, textStatus, jqXHR) {
+								try {
+									var result = JSON.parse(data);
+								}
+								catch (e) {
+									swal.fire('Error', 'Error loading grid', 'error');
+									options.success({ data: [] });
+									return;
+								}
+								options.success(result);
+							}).fail(function (jqXHR, textStatus, errorThrown) {
+								swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+								options.success({ data: [] });
+							});
+						}
+					}
+				},
+				change: function(){
+					o.data.Supplier = this.value();
+
+					if (this.value() && this.selectedIndex == -1) {
+						this.text("");
+						this.value(null);
+					}
+
+					$("#RouteCode").data('kendoComboBox').value('');
+					$("#RouteCode").data('kendoComboBox').dataSource.read();
+					if(o.data.Line != '' && o.data.Supplier != '') {
+						$("#RouteCode").data('kendoComboBox').enable(true);
+					} else {
+						$("#RouteCode").data('kendoComboBox').enable(false);
+					}
+
+					$("#CycleIssueLP").data('kendoComboBox').value('');
+					$("#CycleIssueLP").data('kendoComboBox').dataSource.read();
+					if(o.data.Line != '' && o.data.Route != '') {
+						$("#CycleIssueLP").data('kendoComboBox').enable(true);
+					} else {
+						$("#CycleIssueLP").data('kendoComboBox').enable(false);
+					}
+
+					$("#DN_No").data('kendoMultiSelect').value('');
+					$("#DN_No").data('kendoMultiSelect').dataSource.read();
+					if(o.data.Line != '' && o.data.Route != '' && o.data.DeliveryDate != '' && o.data.DeliveryDate != null && o.data.CycleIssueLP != '') {
+						$("#DN_No").data('kendoMultiSelect').enable(true);
+					} else {
+						$("#DN_No").data('kendoMultiSelect').enable(false);
+					}
+				}
+			}).data("kendoComboBox");
+
+			$("#DeliveryDate").kendoDatePicker({
+				format: "dd/MM/yyyy",
+				change: function(){
+					o.data.DeliveryDate = kendo.toString(this.value(), 'yyyy-MM-dd');
+
+					if (this.value() && this.selectedIndex == -1) {
+						this.text("");
+						this.value(null);
+					}
+
+					$("#DN_No").data('kendoMultiSelect').value('');
+					$("#DN_No").data('kendoMultiSelect').dataSource.read();
+					if(o.data.Line != '' && o.data.Route != '' && o.data.DeliveryDate != '' && o.data.DeliveryDate != null && o.data.CycleIssueLP != '') {
+						$("#DN_No").data('kendoMultiSelect').enable(true);
+					} else {
+						$("#DN_No").data('kendoMultiSelect').enable(false);
+					}
+				}
+			});
+
+			$("#RouteCode").kendoComboBox({
+				dataValueField: "RouteCode",
+				dataTextField: "RouteCode",
+				filter: "contains",
+				dataSource: {
+					transport: {
+						read: function (options) {
+							$.ajax({
+								method: 'post',
+								headers: { 'Content-Type': 'application/json' },
+								url: "@myurl" + 'SOTN/INQRoute',
+								dataType: 'text',
+								data: JSON.stringify({
+									Line: o.data.Line,
+									Supplier: o.data.Supplier
+								})
+							}).done(function (data, textStatus, jqXHR) {
+								try {
+									var result = JSON.parse(data);
+								}
+								catch (e) {
+									swal.fire('Error', 'Error loading grid', 'error');
+									options.success({ data: [] });
+									return;
+								}
+								options.success(result);
+							}).fail(function (jqXHR, textStatus, errorThrown) {
+								swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+								options.success({ data: [] });
+							});
+						}
+					}
+				},
+				change: function(){
+					o.data.Route = this.value();
+
+					if (this.value() && this.selectedIndex == -1) {
+						this.text("");
+						this.value(null);
+					}
+
+					$("#CycleIssueLP").data('kendoComboBox').value('');
+					$("#CycleIssueLP").data('kendoComboBox').dataSource.read();
+					if(o.data.Line != '' && o.data.Route != '') {
+						$("#CycleIssueLP").data('kendoComboBox').enable(true);
+					} else {
+						$("#CycleIssueLP").data('kendoComboBox').enable(false);
+					}
+
+					$("#DN_No").data('kendoMultiSelect').value('');
+					$("#DN_No").data('kendoMultiSelect').dataSource.read();
+					if(o.data.Line != '' && o.data.Route != '' && o.data.DeliveryDate != '' && o.data.DeliveryDate != null && o.data.CycleIssueLP != '') {
+						$("#DN_No").data('kendoMultiSelect').enable(true);
+					} else {
+						$("#DN_No").data('kendoMultiSelect').enable(false);
+					}
+				}
+			}).data("kendoComboBox");
+
+			$("#CycleIssueLP").kendoComboBox({
+				dataValueField: "CycleIssueID",
+				dataTextField: "CycleIssueLP",
+				filter: "contains",
+				dataSource: {
+					transport: {
+						read: function (options) {
+							$.ajax({
+								method: 'post',
+								headers: { 'Content-Type': 'application/json' },
+								url: "@myurl" + 'SOTN/INQCycle',
+								dataType: 'text',
+								data: JSON.stringify({
+									Route: o.data.Route,
+									Line: o.data.Line
+								})
+							}).done(function (data, textStatus, jqXHR) {
+								try {
+									var result = JSON.parse(data);
+								}
+								catch (e) {
+									swal.fire('Error', 'Error loading grid', 'error');
+									options.success({ data: [] });
+									return;
+								}
+								options.success(result);
+							}).fail(function (jqXHR, textStatus, errorThrown) {
+								swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+								options.success({ data: [] });
+							});
+						}
+					}
+				},
+				change: function(){
+					o.data.CycleIssueLP = this.value();
+
+					if (this.value() && this.selectedIndex == -1) {
+						this.text("");
+						this.value(null);
+					}
+
+					$("#DN_No").data('kendoMultiSelect').value('');
+					$("#DN_No").data('kendoMultiSelect').dataSource.read();
+					if(o.data.Line != '' && o.data.Route != '' && o.data.DeliveryDate != '' && o.data.DeliveryDate != null && o.data.CycleIssueLP != '') {
+						$("#DN_No").data('kendoMultiSelect').enable(true);
+					} else {
+						$("#DN_No").data('kendoMultiSelect').enable(false);
+					}
+				}
+			}).data("kendoComboBox");
+
+			$("#DN_No").kendoMultiSelect({
+				dataValueField: "DN_No",
+				dataTextField: "DN",
+				filter: "contains",
+				autoClose: false,
+				itemTemplate: `<input type="checkbox" class="item-checkbox" value="#:DN_No#" onclick="event.preventDefault();" /> <span style="margin-left:5px;">#:DN#</span>`,
+				headerTemplate: `<div style="padding: 5px;">
+						<input type="checkbox" id="selectAllCheckbox" />
+						<label for="selectAllCheckbox">Select All</label>
+					 </div>`,
+				dataSource: {
+					transport: {
+						read: function (options) {
+							$.ajax({
+								method: 'post',
+								headers: { 'Content-Type': 'application/json' },
+								url: "@myurl" + 'SOTN/INQDN',
+								dataType: 'text',
+								data: JSON.stringify({
+									Line: o.data.Line,
+									Route: o.data.Route,
+									DeliveryDate: o.data.DeliveryDate,
+									CycleIssueLP: o.data.CycleIssueLP
+								})
+							}).done(function (data, textStatus, jqXHR) {
+								try {
+									var result = JSON.parse(data);
+								}
+								catch (e) {
+									swal.fire('Error', 'Error loading grid', 'error');
+									options.success({ data: [] });
+									return;
+								}
+								options.success(result);
+							}).fail(function (jqXHR, textStatus, errorThrown) {
+								swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+								options.success({ data: [] });
+							});
+						}
+					}
+				},
+				dataBound: function() {
+					var ms = this;
+
+					$("#selectAllCheckbox").off("change").on("change", function() {
+						if ($(this).is(":checked")) {
+							var allValues = $.map(ms.dataSource.data(), function(dataItem) {
+								return dataItem.DN_No;
+							});
+							ms.value(allValues);
+						} else {
+							ms.value([]);
+						}
+						ms.trigger("change");
+					});
+				},
+				change: function(){
+					var ms = this;
+					var values = ms.value() || [];
+					var totalItems = ms.dataSource.data().length;
+					var selectedItems = values.length;
+
+					ms.ul.find(".item-checkbox").each(function() {
+						$(this).prop("checked", values.indexOf($(this).val()) > -1);
+					});
+
+					$("#selectAllCheckbox").prop("checked", totalItems === selectedItems && totalItems > 0);
+
+					// o.data.DN_No = this.value() != null ? this.value().join('; ') : '';
+
+					// if (this.value() && this.selectedIndex == -1) {
+					// 	this.text("");
+					// 	this.value(null);
+					// }
+				}
+			}).data("kendoMultiSelect");
+		},
+		initAfter: function(){
+			var o = this;
+			if (o.initAfterCalled) return;
+			o.initAfterCalled = true;
+
+			o.dom.Periode = $("#Periode");
+
+			o.dom.Periode.kendoDatePicker({
+				format: 'yyyyMMdd',
+				value: o.data.Periode,
+				change: function () {
+					o.data.Periode = this.value() != null ? this.value() : '';
+
+					if(this.value()){
+						o.dom.$grid.data('kendoGrid').dataSource.read();
+					}
+				}
+			});
+		}
+	};
+
+	$(function () {
+		AppD.init();
+	});
+</script>
+
+<script type="text/x-kendo-template" id="template_toolbar">
+	<span class="k-pager-refresh" style="font-weight: bold">&nbsp;&nbsp;- SO TN -&nbsp;&nbsp;</span>
+	<div class="toolbar">
+	@if (Context.Session.GetString("add_SOTN") == "True")
+	{
+		<button data-toggle="tooltip" title="Create" type="button" class="btn ink-reaction btn-floating-action btn-xs btn-warning" id="btnCreate">
+			<i class="k-icon k-i-plus"></i>
+		</button>
+	}
+		<button data-toggle="tooltip" title="Save as Excel" type="button" class="btn ink-reaction btn-floating-action btn-xs btn-warning" id="btnExcel">
+			<i class="k-icon k-i-excel"></i>
+		</button>
+		&nbsp;&nbsp;
+		<input type="date" id="Periode" placeholder="Periode" />
+	</div>
+</script>

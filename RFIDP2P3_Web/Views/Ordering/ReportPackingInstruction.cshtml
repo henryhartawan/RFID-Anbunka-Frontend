@@ -35,11 +35,12 @@
 				var o = this;
 				var total = o.dom.$grid.data('kendoGrid').dataSource.view().length;
 
-				if(o.data.Prod_Date != '' && o.data.Prod_Date != null && o.data.SupplierCode != null && o.data.SupplierCode != '') {
+				if(o.data.Prod_Date != '' && o.data.Prod_Date != null) {
 					if(total > 0) {
 						swal.fire({
 							title: 'Print Packing Instruction?',
 							icon: 'warning',
+							html: 'Periode: ' + kendo.toString(o.data.Prod_Date, 'yyyyMMdd') + '<br/>Supplier: ' + o.data.SupplierCode,
 							showCancelButton: true,
 							confirmButtonText: 'Yes',
 						}).then((result) => {
@@ -87,7 +88,7 @@
 						swal.fire('Warning', 'No data to print', 'warning');
 					}
 				} else {
-					swal.fire('Warning', 'Please select Periode & Supplier', 'warning');
+					swal.fire('Warning', 'Please select Periode', 'warning');
 				}
 			}
 		},

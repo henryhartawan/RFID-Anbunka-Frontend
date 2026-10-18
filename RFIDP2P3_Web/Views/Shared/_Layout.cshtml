@@ -1196,7 +1196,15 @@
 						{
 							<li>
 								<a asp-controller="Ordering" asp-action="SO" class="@getClass("Ordering", "SO")">
-									<span class="title">SO</span>
+									<span class="title">SO DN</span>
+								</a>
+							</li>
+						}
+						@if (Context.Session.GetString("read_SOTN") == "True")
+						{
+							<li>
+								<a asp-controller="Ordering" asp-action="SOTN" class="@getClass("Ordering", "SOTN")">
+									<span class="title">SO TN</span>
 								</a>
 							</li>
 						}
