@@ -130,7 +130,10 @@
 								Updated_Date: { type: "string" },
 								Disable_Date: { type: "string" },
 								Order_Status: { type: "string" },
-								SAP_Mat_Doc_No: { type: "string" }
+								SAP_Mat_Doc_No: { type: "string" },
+								// Total_PO_Qty: { type: "number" },
+								// Total_DN_Qty: { type: "number" },
+								// PO_Remark: { type: "string" }
 							}
 						}
 					},
@@ -332,6 +335,24 @@
 					title: "Partial Status",
 					width: 100
 				},
+				// {
+				// 	field: "Total_PO_Qty",
+				// 	title: "Qty PO",
+				// 	width: 100,
+				// 	format: "{0:n0}",
+				// },
+				// {
+				// 	field: "Total_DN_Qty",
+				// 	title: "Qty DN",
+				// 	width: 100,
+				// 	format: "{0:n0}",
+				// },
+				// {
+				// 	field: "PO_Remark",
+				// 	title: "PO Remark",
+				// 	width: 150,
+				// 	template: "<div class='customClass'> #= (PO_Remark == null) ? ' ' : kendo.toString(PO_Remark, '') # </div>",
+				// },
 				{
 					field: "Updated_Date",
 					title: "Updated Date",

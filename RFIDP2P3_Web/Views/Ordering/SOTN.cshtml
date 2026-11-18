@@ -141,10 +141,13 @@
 			onClickBtnSave: function(e){
 				var o = this;
 				var data = o.fn.getData.call(o);
-				console.log(data);
+				
+				var ms = $("#DN_No").data("kendoMultiSelect");
 
 				if (data.Line != '' && data.Supplier != '' && data.DeliveryDate != '' &&
-					data.Route != '' && data.Cycle != '' && data.DN_No != '' && data.Remarks != '')
+					data.Route != '' && data.Cycle != '' &&
+					((data.DN_No != '' && ms.dataSource.data().length > 0) || ms.dataSource.data().length == 0) &&
+					data.Remarks != '')
 				{
 					swal.fire({
 						title: "Save?",

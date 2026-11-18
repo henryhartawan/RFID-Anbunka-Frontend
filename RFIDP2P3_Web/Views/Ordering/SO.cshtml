@@ -154,6 +154,7 @@
 			TotalPartVolume: 0,
 			arrPart: [],
 			Periode: new Date(),
+			rowRoute: ''
 		},
 		dom: {},
 		eventHandlers: {
@@ -178,6 +179,7 @@
 				o.data.Route = '';
 				o.data.ArrivalDate = '';
 				o.data.TotalPartVolume = 0;
+				o.data.rowRoute = '';
 				$(".btnAdd").prop("disabled", true);
 
 				$("#grid1").data('kendoGrid').dataSource.data([]);
@@ -186,7 +188,6 @@
 			onClickBtnSave: function(e){
 				var o = this;
 				var data = o.fn.getData.call(o);
-				console.log(data);
 				
 				if (data.ErrStat) {
 					swal.fire({ title: 'Warning', html: 'Please Fill Qty Order!<br>Ex Core must be different', icon: 'warning' });
@@ -260,6 +261,7 @@
 					$("#Cycle").data('kendoComboBox').value("");
 					$("#TN_No").data('kendoComboBox').value("");
 					$("#Volumetric").val(0);
+					o.data.Route = '';
 				}
 
 				$("#Route").data('kendoComboBox').dataSource.read();
@@ -274,9 +276,9 @@
 					Part_No: '',
 					Part_Name: '',
 					Job_No: '',
-					Qty_Order: '',
-					QtyPCS: '',
-					Volume: ''
+					Qty_Order: 0,
+					QtyPCS: 0,
+					Volume: 0
 				});
 
 				o.dom.$grid1.data('kendoGrid').refresh();
@@ -381,14 +383,12 @@
 								}
 								catch (e) {
 									swal.fire('Error', 'Error loading grid', 'error');
-									console.log(data);
 									options.success({ data: [] });
 									return;
 								}
 								options.success(result);
 							}).fail(function (jqXHR, textStatus, errorThrown) {
 								swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
-								console.log(jqXHR);
 								options.success({ data: [] });
 							});
 						}
@@ -576,6 +576,7 @@
 					$("#TN_No").data('kendoComboBox').enable(false);
 					$("#Volumetric").val('');
 					$("#TotalPartVolume").val('');
+					o.data.Route = '';
 				}
 			}).data("kendoComboBox");
 
@@ -634,6 +635,7 @@
 					$("#TN_No").data('kendoComboBox').enable(false);
 					$("#Volumetric").val('');
 					$("#TotalPartVolume").val('');
+					o.data.Route = '';
 				}
 			}).data("kendoComboBox");
 
@@ -664,6 +666,7 @@
 					$("#TN_No").data('kendoComboBox').enable(false);
 					$("#Volumetric").val('');
 					$("#TotalPartVolume").val('');
+					o.data.Route = '';
 				}
 			});
 
@@ -705,7 +708,7 @@
 
 					if (data.length === 1) {
 						combo.select(0);
-						combo.trigger("change");
+						if(o.data.Route != this.value()) combo.trigger("change");
 					} else {
 						this.value('');
 					}
@@ -718,8 +721,11 @@
 						this.value(null);
 					}
 
-					if(o.data.Route != '') {
+					if(o.data.Route != '' && o.data.Route != null) {
 						$("#Cycle").data('kendoComboBox').enable(true);
+						$("#Cycle").data('kendoComboBox').value('');
+						$("#TN_No").data('kendoComboBox').enable(false);
+						$("#TN_No").data('kendoComboBox').value('');
 					} else {
 						$("#Cycle").data('kendoComboBox').enable(false);
 						$("#Cycle").data('kendoComboBox').value('');
@@ -839,7 +845,8 @@
 								QtyPCS: { type: "number" },
 								Volume: { type: "number" },
 								PO_Type: { type: "string" },
-								PO_No: { type: "string" }
+								PO_No: { type: "string" },
+								RouteCode: { type: "string" }
 							}
 						}
 					}
@@ -996,7 +1003,20 @@
 				{
 					field: "Qty_Order",
 					title: "Qty Order (Box)",
-					width: 50
+					width: 50,
+					editor: function (container, options) {
+						var rowQtyOptions = options.model.QtyOptions || [];
+
+						$('<input name="' + options.field + '"/>')
+							.appendTo(container)
+							.kendoComboBox({
+								dataSource: rowQtyOptions,
+								dataTextField: "text",
+								dataValueField: "value",
+								filter: "contains",
+								autoWidth: true
+							});
+					}
 				},
 				{
 					field: "QtyPCS",
@@ -1023,7 +1043,76 @@
 				toolbar: $("#template_toolbar1").html(),
 				save: function(e) {
 					let currentRow = e.model;
+					let grid = $("#grid1").data("kendoGrid");
+
+					function resetRow(row) {
+						setTimeout(function() {
+							row.set("ExCore", '');
+							row.set("DepthID", '');
+							row.set("Depth", '');
+							row.set("Part_No", '');
+							row.set("Part_Name", '');
+							row.set("Job_No", '');
+							row.set("Qty_Order", 0);
+							row.set("QtyPCS", 0);
+							row.set("Volume", 0);
+							row.set("BaseQtyPCS", 0);
+							row.set("BaseVolume", 0);
+							row.set("PO_Type", '');
+							row.set("PO_No", '');
+							row.set("RouteCode", '');
+							row.set("QtyOptions", []);
+							
+							grid.closeCell();
+							grid.refresh();
+							recalculateGrid();
+						}, 0);
+					}
+
+					function recalculateGrid() {
+						o.data.ExCore = '';
+						o.data.TotalPartVolume = 0;
+
+						grid.dataSource.view().forEach(function(item) {
+							if (item.ExCore) {
+								o.data.ExCore += ';' + item.ExCore;
+							}
+							o.data.TotalPartVolume += parseFloat(item.Volume) || 0;
+						});
+
+						$("#TotalPartVolume").val(o.data.TotalPartVolume);
+
+						o.data.ExCore = o.data.ExCore.substring(1);
+						if (o.data.ExCore != '') {
+							$("#Route").data('kendoComboBox').enable(true);
+						} else {
+							$("#Route").data('kendoComboBox').enable(false);
+						}
+
+						$("#Route").data('kendoComboBox').dataSource.read();
+					}
+
 					if ((e.values.Job_No && currentRow.Job_No != e.values.Job_No) || (e.values.ExCore && currentRow.ExCore != e.values.ExCore)) {
+						if (e.values.Job_No) {
+							var allRows = grid.dataSource.data();
+							var isDuplicateJob = false;
+
+							for (var i = 0; i < allRows.length; i++) {
+								if (allRows[i].uid !== currentRow.uid && allRows[i].Job_No === e.values.Job_No) {
+									isDuplicateJob = true;
+									break;
+								}
+							}
+
+							if (isDuplicateJob) {
+								swal.fire('Warning', 'Job No already exists!', 'warning');
+								resetRow(currentRow);
+								grid.refresh();
+								recalculateGrid();
+								return;
+							}
+						}
+						
 						var excore = e.values.ExCore == null ? e.values.Job_No : e.values.ExCore;
 
 						$.ajax({
@@ -1044,40 +1133,84 @@
 
 							if (data && data.length > 0) {
 								data = data[0];
-								e.model.set("ExCore", data.ExCore);
-								e.model.set("DepthID", data.DepthID);
-								e.model.set("Depth", data.Depth);
-								e.model.set("Part_No", data.Part_No);
-								e.model.set("Part_Name", data.Part_Name);
-								e.model.set("Job_No", data.Job_No);
-								e.model.set("Qty_Order", 1);
-								e.model.set("QtyPCS", data.QtyPCS);
-								e.model.set("Volume", data.Volume);
-								e.model.set("BaseQtyPCS", data.QtyPCS);
-								e.model.set("BaseVolume", data.Volume);
-								e.model.set("PO_Type", data.PO_Type);
-								e.model.set("PO_No", data.PO_No);
 
-								let grid = $("#grid1").data("kendoGrid");
-								grid.refresh();
+								var existingRoute = '';
+								var allRows = grid.dataSource.data();
+								var isDuplicateJobFromDB = false;
 
-								$("#Volumetric").val(data.TruckVolume);
+								for (var i = 0; i < allRows.length; i++) {
+									if (allRows[i].uid !== currentRow.uid) {
+										if (allRows[i].Job_No === data.Job_No) {
+											isDuplicateJobFromDB = true;
+											break;
+										}
+										if (allRows[i].RouteCode) {
+											existingRoute = allRows[i].RouteCode;
+										}
+									}
+								}
+
+								if (isDuplicateJobFromDB) {
+									swal.fire('Warning', 'Job No already exists!', 'warning');
+									resetRow(currentRow);
+									grid.refresh();
+									recalculateGrid();
+									return;
+								}
+
+								if(existingRoute === '' || existingRoute === data.RouteCode) {
+									o.data.rowRoute = data.RouteCode;
+
+									e.model.set("ExCore", data.ExCore);
+									e.model.set("DepthID", data.DepthID);
+									e.model.set("Depth", data.Depth);
+									e.model.set("Part_No", data.Part_No);
+									e.model.set("Part_Name", data.Part_Name);
+									e.model.set("Job_No", data.Job_No);
+									// e.model.set("Qty_Order", 1);
+									e.model.set("QtyPCS", data.QtyPCS);
+									e.model.set("Volume", parseFloat(data.Volume) || 0);
+									e.model.set("BaseQtyPCS", data.QtyPCS);
+									e.model.set("BaseVolume", parseFloat(data.Volume) || 0);
+									e.model.set("PO_Type", data.PO_Type);
+									e.model.set("PO_No", data.PO_No);
+									e.model.set("RouteCode", data.RouteCode);
+
+									var maxQty = parseInt(data.maxQty);
+									var minQty = parseInt(data.minQty);
+									var qtyList = [];
+									for (var q = minQty; q <= maxQty; q += minQty) {
+										qtyList.push({ value: q, text: q.toString() });
+									}
+
+									e.model.set("QtyOptions", qtyList);
+									e.model.set("Qty_Order", qtyList.length > 0 ? qtyList[0].value : 1);
+
+									grid.refresh();
+									$("#Volumetric").val(data.TruckVolume);
+									recalculateGrid();
+								} else {
+									swal.fire('Warning', 'Route is different!', 'warning');
+									resetRow(currentRow);
+									grid.refresh();
+									recalculateGrid();
+								}
 							}
 						}).fail(function (jqXHR, textStatus, errorThrown) {
 							swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
 						});
 					} else if (e.values.Qty_Order != null) {
-						e.model.set("QtyPCS", currentRow.BaseQtyPCS * e.values.Qty_Order);
-						e.model.set("Volume", currentRow.BaseVolume * e.values.Qty_Order);
+						var selectedQty = parseFloat(e.values.Qty_Order) || 0;
+						e.model.set("QtyPCS", (parseFloat(currentRow.BaseQtyPCS) || 0) * selectedQty);
+						e.model.set("Volume", (parseFloat(currentRow.BaseVolume) || 0) * selectedQty);
+						recalculateGrid();
 					}
 
-					o.data.ExCore = '';
 					o.data.TotalPartVolume = 0;
-					var grid = $("#grid1").data("kendoGrid");
+
 					grid.dataSource.view().forEach(function(item) {
 						o.data.ExCore += ';' + item.ExCore;
-						o.data.TotalPartVolume += item.Volume
-						console.log(item.Volume);
+						o.data.TotalPartVolume += item.Volume;
 					});
 
 					$("#TotalPartVolume").val(o.data.TotalPartVolume);
