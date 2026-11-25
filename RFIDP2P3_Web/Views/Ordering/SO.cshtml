@@ -154,7 +154,9 @@
 			TotalPartVolume: 0,
 			arrPart: [],
 			Periode: new Date(),
-			rowRoute: ''
+			rowRoute: '',
+			TN_Volume: 0,
+			SOData: {}
 		},
 		dom: {},
 		eventHandlers: {
@@ -179,6 +181,7 @@
 				o.data.Route = '';
 				o.data.ArrivalDate = '';
 				o.data.TotalPartVolume = 0;
+				o.data.TNVolume = 0;
 				o.data.rowRoute = '';
 				$(".btnAdd").prop("disabled", true);
 
@@ -188,7 +191,10 @@
 			onClickBtnSave: function(e){
 				var o = this;
 				var data = o.fn.getData.call(o);
-				
+				o.data.SOData = data;
+
+				var ms = $("#TN_No").data("kendoComboBox");
+
 				if (data.ErrStat) {
 					swal.fire({ title: 'Warning', html: 'Please Fill Qty Order!<br>Ex Core must be different', icon: 'warning' });
 				} else if (data.Line != '' &&
@@ -196,33 +202,34 @@
 						  data.ArrivalDate != '' &&
 						  data.Route != '' &&
 						  data.Cycle != '' &&
-						  data.TN_No != '' &&
+						  ((data.TN_No != '' && ms.dataSource.data().length > 0) || ms.dataSource.data().length == 0) &&
 						  data.Remarks != '' &&
 						  data.SOParts.length != 0
 				) {
-					swal.fire({
-						title: "Save?",
-						icon: 'warning',
-						showCancelButton: true,
-						confirmButtonText: 'Yes'
-					}).then((result) => {
-						if (result.isConfirmed) {
-							$.ajax({
-								method: 'POST',
-								headers: { 'Content-Type': 'application/json' },
-								url: "@myurl" + 'SO/INS',
-								dataType: 'text',
-								data: JSON.stringify(data)
-							}).done(function (data, textStatus, jqXHR) {
-								o.dom.$editor.modal('hide');
-								swal.fire({ title: 'Success', text: 'Data saved', icon: 'success', timer: 2000, showConfirmButton: false });
-							}).fail(function (jqXHR, textStatus, errorThrown) {
-								swal.fire('Error', errorThrown + (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
-							}).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
-								o.dom.$grid.data('kendoGrid').dataSource.read();
-							});
-						}
-					});
+					if(o.data.TNVolume + parseFloat(data.TotalPartVolume) > 1) {
+						swal.fire({
+							title: "Overload!",
+							icon: 'warning',
+							html: 'TN load: ' + o.data.TNVolume + '<br>SO DN Volume: ' + data.TotalPartVolume + '<br><br>Total: ' + (o.data.TNVolume + parseFloat(data.TotalPartVolume)) + '<br><br><h4 style="margin-bottom:0px;"><b>Are you sure?</b></h4>',
+							showCancelButton: true,
+							confirmButtonText: 'Submit'
+						}).then((result) => {
+							if (result.isConfirmed) {
+								o.fn.saveSO.call(o);
+							}
+						})
+					} else {
+						swal.fire({
+							title: "Save?",
+							icon: 'warning',
+							showCancelButton: true,
+							confirmButtonText: 'Yes'
+						}).then((result) => {
+							if (result.isConfirmed) {
+								o.fn.saveSO.call(o);
+							}
+						});
+					}
 				} else {
 					swal.fire({ title: 'Warning', text: 'Please fill all fields', icon: 'warning' });
 				}
@@ -349,6 +356,24 @@
 				});
 
 				return data;
+			},
+			saveSO: function() {
+				var o = this;
+
+				$.ajax({
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					url: "@myurl" + 'SO/INS',
+					dataType: 'text',
+					data: JSON.stringify(o.data.SOData)
+				}).done(function (data, textStatus, jqXHR) {
+					o.dom.$editor.modal('hide');
+					swal.fire({ title: 'Success', text: 'Data saved', icon: 'success', timer: 2000, showConfirmButton: false });
+				}).fail(function (jqXHR, textStatus, errorThrown) {
+					swal.fire('Error', errorThrown + (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+				}).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
+					o.dom.$grid.data('kendoGrid').dataSource.read();
+				});
 			}
 		},
 		init: function () {
@@ -783,6 +808,7 @@
 
 					$("#TN_No").data('kendoComboBox').value('');
 					$("#TN_No").data('kendoComboBox').dataSource.read();
+					o.data.TNVolume = 0;
 				}
 			}).data("kendoComboBox");
 
@@ -824,6 +850,19 @@
 					if (this.value() && this.selectedIndex == -1) {
 						this.text("");
 						this.value(null);
+					}
+
+					o.data.TNVolume = this.dataItem().TN_Volume;
+				},
+				dataBound: function(e){
+					var combo = e.sender;
+					var data = combo.dataSource.view();
+
+					if (data.length === 1) {
+						combo.select(0);
+						if(o.data.TNVolume != this.value()) combo.trigger("change");
+					} else {
+						this.value('');
 					}
 				}
 			}).data("kendoComboBox");
@@ -1184,7 +1223,7 @@
 									}
 
 									e.model.set("QtyOptions", qtyList);
-									e.model.set("Qty_Order", qtyList.length > 0 ? qtyList[0].value : 1);
+									e.model.set("Qty_Order", 1);
 
 									grid.refresh();
 									$("#Volumetric").val(data.TruckVolume);

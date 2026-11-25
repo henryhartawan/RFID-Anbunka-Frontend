@@ -109,6 +109,8 @@
 			CycleIssueLP: '',
 			DeliveryDate: '',
 			Periode: new Date(),
+			TotalVolume: 0,
+			TNData: {}
 		},
 		dom: {},
 		eventHandlers: {
@@ -131,6 +133,7 @@
 				o.data.CycleIssueLP = '';
 				o.data.DeliveryDate = '';
 				o.data.DN_No = '';
+				o.data.TotalVolume = 0;
 
 				o.dom.$editor.modal('show');
 			},
@@ -141,6 +144,7 @@
 			onClickBtnSave: function(e){
 				var o = this;
 				var data = o.fn.getData.call(o);
+				o.data.TNData = data;
 				
 				var ms = $("#DN_No").data("kendoMultiSelect");
 
@@ -149,29 +153,30 @@
 					((data.DN_No != '' && ms.dataSource.data().length > 0) || ms.dataSource.data().length == 0) &&
 					data.Remarks != '')
 				{
-					swal.fire({
-						title: "Save?",
-						icon: 'warning',
-						showCancelButton: true,
-						confirmButtonText: 'Yes'
-					}).then((result) => {
-						if (result.isConfirmed) {
-							$.ajax({
-								method: 'POST',
-								headers: { 'Content-Type': 'application/json' },
-								url: "@myurl" + 'SOTN/INS',
-								dataType: 'text',
-								data: JSON.stringify(data)
-							}).done(function (data, textStatus, jqXHR) {
-								o.dom.$editor.modal('hide');
-								swal.fire({ title: 'Success', text: 'Data saved', icon: 'success', timer: 2000, showConfirmButton: false });
-							}).fail(function (jqXHR, textStatus, errorThrown) {
-								swal.fire('Error', errorThrown + (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
-							}).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
-								o.dom.$grid.data('kendoGrid').dataSource.read();
-							});
-						}
-					});
+					if(o.data.TotalVolume > 1) {
+						swal.fire({
+							title: "Overload!",
+							icon: 'warning',
+							html: 'DN Volume: ' + o.data.TotalVolume + '<br><br><h4 style="margin-bottom:0px;"><b>Are you sure?</b></h4>',
+							showCancelButton: true,
+							confirmButtonText: 'Submit'
+						}).then((result) => {
+							if (result.isConfirmed) {
+								o.fn.saveTN.call(o);
+							}
+						});
+					} else {
+						swal.fire({
+							title: "Save?",
+							icon: 'warning',
+							showCancelButton: true,
+							confirmButtonText: 'Yes'
+						}).then((result) => {
+							if (result.isConfirmed) {
+								o.fn.saveTN.call(o);
+							}
+						});
+					}
 				} else {
 					swal.fire({ title: 'Warning', text: 'Please fill all fields', icon: 'warning' });
 				}
@@ -192,6 +197,24 @@
 				data.DN_No = $("#DN_No").data("kendoMultiSelect").value().join(';');
 
 				return data;
+			},
+			saveTN: function() {
+				var o = this;
+
+				$.ajax({
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					url: "@myurl" + 'SOTN/INS',
+					dataType: 'text',
+					data: JSON.stringify(o.data.TNData)
+				}).done(function (data, textStatus, jqXHR) {
+					o.dom.$editor.modal('hide');
+					swal.fire({ title: 'Success', text: 'Data saved', icon: 'success', timer: 2000, showConfirmButton: false });
+				}).fail(function (jqXHR, textStatus, errorThrown) {
+					swal.fire('Error', errorThrown + (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+				}).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
+					o.dom.$grid.data('kendoGrid').dataSource.read();
+				});
 			}
 		},
 		init: function () {
@@ -703,12 +726,14 @@
 
 					$("#selectAllCheckbox").prop("checked", totalItems === selectedItems && totalItems > 0);
 
-					// o.data.DN_No = this.value() != null ? this.value().join('; ') : '';
+					var selectedDataItems = ms.dataItems();
+					var totalVolumePart = 0;
 
-					// if (this.value() && this.selectedIndex == -1) {
-					// 	this.text("");
-					// 	this.value(null);
-					// }
+					$.each(selectedDataItems, function(index, item) {
+						totalVolumePart += parseFloat(item.VolumePart) || 0;
+					});
+					
+					o.data.TotalVolume = totalVolumePart;
 				}
 			}).data("kendoMultiSelect");
 		},
