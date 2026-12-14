@@ -57,44 +57,5 @@
 			</div>
 		</div>
 	</div>
-	<script>
-		var AppD = {
-			attachEvents: function () {
-				var o = this;
-				o.dom.btnLogin.on('click', o.eventHandlers.onClickBtnLogin.bind(o));
-			},
-			cacheDom: function () {
-				var o = this;
-				o.dom.btnLogin = $("#btnLogin");
-			},
-			data: {},
-			dom: {},
-			eventHandlers: {
-				onClickBtnLogin: function () {
-					$.ajax({
-						method: 'post',
-						headers: { 'Content-Type': 'application/json' },
-						url: '@myurl' + 'Login/Index',
-						dataType: 'text',
-						data: JSON.stringify({
-							PIC_ID: $("#username").val(),
-							password: $("#password").val(),
-						})
-					});
-				}
-			},
-			init: function () {
-				var o = this;
-				o.cacheDom();
-				o.attachEvents();
-				o.initElements();
-			},
-			initElements: function () { }
-		};
-
-		$(function () {
-			AppD.init();
-		});
-	</script>
 </body>
 </html>
