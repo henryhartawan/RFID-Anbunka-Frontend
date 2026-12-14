@@ -154,5 +154,23 @@ namespace RFIDP2P3_Web.Controllers
         {
             return View();
         }
+
+        [SessionAuthorize("read_EntryMonitoring")]
+        public IActionResult EntryMonitoring()
+        {
+            return View();
+        }
+
+        [SessionAuthorize("read_UploadProduksiPL")]
+        public IActionResult UploadProduksiPL()
+        {
+            return View();
+        }
+
+        [SessionAuthorize("read_StockFlowPLActual")]
+        public IActionResult StockFlowPLActual()
+        {
+            return View();
+        }
     }
 }

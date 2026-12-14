@@ -25,6 +25,7 @@
 			var o = this;
 			o.dom.$grid.on('click', '#btnExcel', o.eventHandlers.onClickBtnExcel.bind(o));
 			o.dom.$grid.on('click', '#btnSync', o.eventHandlers.onClickBtnSync.bind(o));
+			o.dom.$grid.on('click', '#btnReset', o.eventHandlers.onClickBtnReset.bind(o));
 		},
 		cacheDom: function () {
 			var o = this;
@@ -57,6 +58,48 @@
 								method: 'post',
 								headers: { 'Content-Type': 'application/json' },
 								url: "@myurl" + 'DN/Sync',
+								dataType: 'text',
+								data: JSON.stringify({
+									Periode: kendo.toString(o.data.Prod_Date, 'yyyyMMdd'),
+									Supplier_Code: o.data.Supplier_Code,
+									DN_No: o.data.DN_No,
+									UserLogin: "@Context.Session.GetString("PIC_ID")"
+								})
+							}).done(function (data, textStatus, jqXHR) {
+								if (data !== 'success') {
+									swal.fire('', data, 'error');
+									console.log(jqXHR);
+									return;
+								}
+								swal.fire({ title: 'Success', text: 'Data synced', icon: 'success', timer: 2000, showConfirmButton: false });
+							}).fail(function (jqXHR, textStatus, errorThrown) {
+								swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+								console.log(jqXHR);
+							}).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
+								o.dom.$grid.data('kendoGrid').dataSource.read();
+							});
+						}
+					});
+				} else {
+					swal.fire({ title: 'Warning', text: 'Please choose periode first', icon: 'warning'});
+				}
+			},
+			onClickBtnReset: function () {
+				var o = this;
+
+				if(o.data.Prod_Date != '' && o.data.Prod_Date != null) {
+					swal.fire({
+						title: 'Reset Sync EDN?',
+						html: 'Periode: ' + kendo.toString(o.data.Prod_Date, 'yyyyMMdd') + '<br>Supplier: ' + o.data.Supplier_Code + '<br>DN No: ' + o.data.DN_No,
+						icon: 'warning',
+						showCancelButton: true,
+						confirmButtonText: 'Yes'
+					}).then((result) => {
+						if (result.isConfirmed) {
+							$.ajax({
+								method: 'post',
+								headers: { 'Content-Type': 'application/json' },
+								url: "@myurl" + 'DN/Reset',
 								dataType: 'text',
 								data: JSON.stringify({
 									Periode: kendo.toString(o.data.Prod_Date, 'yyyyMMdd'),
@@ -303,15 +346,15 @@
 						template: "<div class='customClass'> #= (DN_Schedule_Delivery_Date == null) ? ' ' : kendo.toString(DN_Schedule_Delivery_Date, 'dd/MM/yyyy') # </div>",
 					},
 					{
+						field: "DN_Schedule_Seq",
+						title: "Cycle",
+						width: 70
+					},
+					{
 						field: "TimeArrival",
 						title: "Time",
 						width: 100
 					}]
-				},
-				{
-					field: "DN_Schedule_Seq",
-					title: "Delivery Seq",
-					width: 100
 				},
 				{
 					field: "DN_Qty",
@@ -511,6 +554,9 @@
 	{
 		<button data-toggle="tooltip" title="Sync to EDN" type="button" class="btn ink-reaction btn-floating-action btn-xs btn-warning" id="btnSync">
 			<i class="fa fa-refresh"></i>
+		</button>
+		<button data-toggle="tooltip" title="Reset Sync EDN" type="button" class="btn ink-reaction btn-floating-action btn-xs btn-danger" id="btnReset">
+			<i class="fa fa-undo"></i>
 		</button>
 	}
 		<button data-toggle="tooltip" title="Save as Excel" type="button" class="btn ink-reaction btn-floating-action btn-xs btn-warning" id="btnExcel">

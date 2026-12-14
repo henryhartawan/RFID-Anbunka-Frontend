@@ -281,6 +281,7 @@
 					console.log(jqXHR);
 				}).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
 					o.dom.$grid.data('kendoGrid').dataSource.read();
+					$("#DN_No").select();
 				});
 			},
 			getData: function () {
@@ -327,22 +328,27 @@
 			submitReceiving: function (data) {
 				var o = this;
 
-				$.ajax({
-					method: 'post',
-					headers: { 'Content-Type': 'application/json' },
-					url: "@myurl"+'GR/INS',
-					dataType: 'text',
-					data: JSON.stringify(data)
-				}).done(function(data, textStatus, jqXHR) {
-					$("#DN_No").val('');
-					o.data.DN_No = '';
-					o.fn.checkDN.call(o);
-					swal.fire({ title: 'Success', text: 'Data saved', icon: 'success', timer: 2000, showConfirmButton: false });
-				}).fail(function(jqXHR, textStatus, errorThrown) {
-					swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
-					console.log(jqXHR);
-				}).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
-				});
+				if(data.DN.length > 0) {
+					$.ajax({
+						method: 'post',
+						headers: { 'Content-Type': 'application/json' },
+						url: "@myurl"+'GR/INS',
+						dataType: 'text',
+						data: JSON.stringify(data)
+					}).done(function(data, textStatus, jqXHR) {
+						$("#DN_No").val('');
+						o.data.DN_No = '';
+						o.fn.checkDN.call(o);
+						swal.fire({ title: 'Success', text: 'Data saved', icon: 'success', timer: 2000, showConfirmButton: false });
+					}).fail(function(jqXHR, textStatus, errorThrown) {
+						swal.fire('Error', (jqXHR.responseText !== '' ? ': ' + jqXHR.responseText : ''), 'error');
+						console.log(jqXHR);
+					}).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
+						$("#DN_No").select();
+					});
+				} else {
+					swal.fire({ title: 'Warning', text: 'DN Detail is empty', icon: 'warning' });
+				}
 			}
 		},
 		init: function () {

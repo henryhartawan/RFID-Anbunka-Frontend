@@ -29,6 +29,12 @@
 								</div>
 							</div>
 							<div class="form-group form-material col-md-6">
+								<label class="col-sm-3 control-label">Supplier EDN</label>
+								<div class="col-sm-9">
+									<input type="text" class="form-control" id="SupplierEDN" required title="Supplier EDN" />
+								</div>
+							</div>
+							<div class="form-group form-material col-md-6">
 								<label class="col-sm-3 control-label">Supplier Name</label>
 								<div class="col-sm-9">
 									<input type="text" class="form-control" id="SupplierName" required title="Supplier Name" />
@@ -40,7 +46,6 @@
 									<input type="text" class="form-control" id="SupplierAlias" required title="Supplier Alias" />
 								</div>
 							</div>
-							<div class="form-group form-material col-md-6" style="height:37px;">&nbsp;</div>
 							<div class="form-group form-material col-md-6">
 								<label class="col-sm-3 control-label">Address</label>
 								<div class="col-sm-9">
@@ -126,6 +131,7 @@
 			o.dom.$grid = $("#grid");
 			o.dom.inputs = {};
 			o.dom.inputs.$inputSupplierCode = $("#SupplierCode");
+			o.dom.inputs.$inputSupplierEDN = $("#SupplierEDN");
 			o.dom.inputs.$inputSupplierName = $("#SupplierName");
 			o.dom.inputs.$inputSupplierAlias = $("#SupplierAlias");
 			o.dom.inputs.$inputAddress = $("#Address");
@@ -144,6 +150,7 @@
 
 				document.getElementById("SupplierCode").disabled = false;
 				o.dom.inputs.$inputSupplierCode.val('');
+				o.dom.inputs.$inputSupplierEDN.val('');
 				o.dom.inputs.$inputSupplierName.val('');
 				o.dom.inputs.$inputSupplierAlias.val('');
 				o.dom.inputs.$inputAddress.val('');
@@ -229,6 +236,7 @@
 				var di = o.dom.$grid.data('kendoGrid').dataItem($(e.target).closest('tr'));
 
 				o.dom.inputs.$inputSupplierCode.val(di.SupplierCode);
+				o.dom.inputs.$inputSupplierEDN.val(di.SupplierEDN);
 				o.dom.inputs.$inputSupplierName.val(di.SupplierName);
 				o.dom.inputs.$inputSupplierAlias.val(di.SupplierAlias);
 				o.dom.inputs.$inputAddress.val(di.Address);
@@ -242,6 +250,7 @@
 			onClickBtnSave: function (e) {
 				var o = this;
 				var SupplierCode = $("#SupplierCode").val();
+				var SupplierEDN = $("#SupplierEDN").val();
 				var SupplierName = $("#SupplierName").val();
 				var SupplierAlias = $("#SupplierAlias").val();
 				var Address = $("#Address").val();
@@ -249,7 +258,7 @@
 				var State = $("#State").val();
 				var Country = $("#Country").val();
 
-				if(SupplierCode != "" && SupplierName != "") {
+				if(SupplierCode != "" && SupplierName != "" & SupplierEDN != "") {
 					swal.fire({
 						title: "Save?",
 						icon: 'warning',
@@ -265,6 +274,7 @@
 								data: JSON.stringify({
 									IUType: IU,
 									SupplierCode: SupplierCode,
+									SupplierEDN: SupplierEDN,
 									SupplierName: SupplierName,
 									SupplierAlias: SupplierAlias,
 									Address: Address,
@@ -380,6 +390,7 @@
 							id: "SupplierCode",
 							fields: {
 								SupplierCode: { type: "string" },
+								SupplierEDN: { type: "string" },
 								SupplierName: { type: "string" },
 								SupplierAlias: { type: "string" },
 								Address: { type: "string" },
@@ -496,6 +507,12 @@
 					title: "Country",
 					width: 100,
 					template: "<div class='customClass'> #= (Country == null) ? ' ' : kendo.toString(Country, '') # </div>",
+				},
+				{
+					field: "SupplierEDN",
+					title: "Supplier EDN",
+					width: 100,
+					template: "<div class='customClass'> #= (SupplierEDN == null) ? ' ' : kendo.toString(SupplierEDN, '') # </div>",
 				},
 				{
 					field: "SupplierStatus",

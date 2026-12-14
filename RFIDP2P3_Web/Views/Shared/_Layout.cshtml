@@ -1016,7 +1016,10 @@
 					Context.Session.GetString("read_SO") == "True" ||
 					Context.Session.GetString("read_ReportPackingInstruction") == "True" ||
 					Context.Session.GetString("read_UploadStockEngine") == "True" ||
-					Context.Session.GetString("read_ProduksiHeijunka") == "True")
+					Context.Session.GetString("read_ProduksiHeijunka") == "True" ||
+					Context.Session.GetString("read_EntryMonitoring") == "True" ||
+					Context.Session.GetString("read_UploadProduksiPL") == "True" ||
+					Context.Session.GetString("read_StockFlowPLActual") == "True")
 				{
 					<li class="gui-folder">
 						<a>
@@ -1221,6 +1224,30 @@
 							<li>
 								<a asp-controller="Ordering" asp-action="UploadStockEngine" class="@getClass("Ordering", "UploadStockEngine")">
 									<span class="title">Upload Initial Stock Engine</span>
+								</a>
+							</li>
+						}
+						@if (Context.Session.GetString("read_EntryMonitoring") == "True")
+						{
+							<li>
+								<a asp-controller="Ordering" asp-action="EntryMonitoring" class="@getClass("Ordering", "EntryMonitoring")">
+									<span class="title">Entry Monitoring</span>
+								</a>
+							</li>
+						}
+						@if (Context.Session.GetString("read_UploadProduksiPL") == "True")
+						{
+							<li>
+								<a asp-controller="Ordering" asp-action="UploadProduksiPL" class="@getClass("Ordering", "UploadProduksiPL")">
+									<span class="title">Upload Produksi PL</span>
+								</a>
+							</li>
+						}
+						@if (Context.Session.GetString("read_StockFlowPLActual") == "True")
+						{
+							<li>
+								<a asp-controller="Ordering" asp-action="StockFlowPLActual" class="@getClass("Ordering", "StockFlowPLActual")">
+									<span class="title">Stock Flow PL Actual</span>
 								</a>
 							</li>
 						}

@@ -146,7 +146,6 @@
 							}
 						}).always(function (data_or_jqXHR, textStatus, jqXHR_or_errorThrown) {
 							$("#grid").data('kendoGrid').dataSource.read();
-							o.dom.$btnLoad.click();
 							$("#fileUpload").data('kendoUpload').clearAllFiles();
 						});
 					}
@@ -261,7 +260,7 @@
 				{
 					field: "PO_Qty",
 					title: "Qty",
-					width: 100
+					width: 80
 				},
 				{
 					field: "PO_Status",
