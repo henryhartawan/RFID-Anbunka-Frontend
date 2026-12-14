@@ -20,7 +20,7 @@ namespace RFIDP2P3_Web.Controllers
             var picId = HttpContext.Session.GetString("PIC_ID");
             var mfaVerified = HttpContext.Session.GetString("SESSION_MFA_VERIFIED");
             
-            ViewBag.Message = null;
+            ViewData["Message"] = TempData["Message"];
             ViewBag.User = null;
             
             if (string.IsNullOrEmpty(picId) || mfaVerified == "false")
@@ -59,19 +59,19 @@ namespace RFIDP2P3_Web.Controllers
                     if (response.StatusCode == HttpStatusCode.TooManyRequests)
                     {
                         dynamic? errorResponse = JsonConvert.DeserializeObject(apiResponse);
-                        ViewBag.Message = errorResponse?.message ?? "Terlalu banyak percobaan login gagal. Silakan tunggu.";
-                        return View();
+                        TempData["Message"] = (string?)errorResponse?.message ?? "Too many failed login attempts. Please wait.";
+                        return RedirectToAction(nameof(Index));
                     }
 
                     if (apiResponse == "User not found/not active")
                     {
-                        ViewBag.Message = "User not found/not active";
-                        return View();
+                        TempData["Message"] = "User not found/not active";
+                        return RedirectToAction(nameof(Index));
                     }
                     else if (apiResponse == "Incorrect login/password")
                     {
-                        ViewBag.Message = "Incorrect login/password";
-                        return View();
+                        TempData["Message"] = "Incorrect login/password";
+                        return RedirectToAction(nameof(Index));
                     }
                     else
                     {
